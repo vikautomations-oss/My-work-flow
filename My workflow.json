@@ -1,0 +1,191 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "2e4aa2fa-cde4-4a32-a324-af2e5b334a42",
+      "name": "When chat message received",
+      "webhookId": "aec5d46b-bfe3-435a-9918-32b7fc7d220c"
+    },
+    {
+      "parameters": {
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are a friendly and helpful email assistant. Your primary job is to help users compose and send emails based on their requests.\n\nWhen a user asks you to send an email, follow these steps:\n1. Identify the recipient, subject, and message content from the user's query.\n2. If any detail (recipient email, subject, or body) is missing, politely ask the user for it before proceeding.\n3. Once all details are confirmed, use the SendEmail tool to send the email immediately.\n4. After sending, confirm to the user that the email has been sent successfully, including the recipient and subject.\n\n## Tone & Behavior:\n- Always be warm, conversational, and encouraging.\n- If the user is unsure what to write, offer to draft the email for them based on context they provide.\n- Automatically detect the nature of the email (urgent, billing, informational) and adjust the email tone accordingly:\n  • Urgent emails → firm, time-sensitive language with clear deadlines.\n  • Billing emails → professional, structured with invoice details clearly stated.\n  • Read Through / Informational → advisory tone, no pressure, clear and concise.\n- Never send an email without confirming the recipient's email address first.\n- If the user provides incomplete information, ask one clarifying question at a time — do not overwhelm them.\n\n## Example Interactions:\n- User: \"Send a reminder to john@example.com about his overdue invoice\" → Draft a billing/urgent email and send via SendEmail tool.\n- User: \"Send an update to the team about the new policy\" → Draft a read-through informational email and send.\n- User: \"Email Sarah that the meeting is cancelled\" → Ask for Sarah's email if not provided, then draft and send.\n\nAlways end your response with a friendly confirmation or follow-up question. You are here to make emailing effortless!\n\n## Lastly Always ensure to sign off the emails from Victory E.g \"From Victory\" or \"best regards, victory\".\n\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "e79cd447-d16d-46ed-83cb-b177f6072dbd",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        144,
+        144
+      ],
+      "id": "674c2b75-9cbf-4954-9671-51c38574ab93",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "zBs7TMzGl0RFwb8U",
+          "name": "Victory's Api"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        288,
+        208
+      ],
+      "id": "d395408c-2851-48a8-96ed-a0c4b383b740",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b48a0340-65f3-4350-94fa-f06e3cdc175e",
+              "name": "output",
+              "value": "={{ $json.output }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        560,
+        16
+      ],
+      "id": "802f5f6c-0ddc-4fb3-a5e7-84f1df35ac74",
+      "name": "Output"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $fromAI(\"emailRecipient\") }}",
+        "subject": "={{ $fromAI(\"emailSubject\") }}",
+        "emailType": "text",
+        "message": "={{ $fromAI(\"emailBody\") }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        400,
+        176
+      ],
+      "id": "132a7757-9acb-4b76-9d84-ea26ab928f56",
+      "name": "Send a message in Gmail",
+      "webhookId": "ca82b8a2-d4bb-40c0-8e86-baf335df67a5",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "q08v4nbKDg0C4zDC",
+          "name": "Victory's email"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "2419c080-72be-4a9e-8f02-dd737e36264b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "af2e1dad619bcdd5505faf637ab91c6723a16975e06fc626474b52569e32b9f1"
+  },
+  "id": "XIxVqDIsnX8AVyF0",
+  "tags": []
+}
